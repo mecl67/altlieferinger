@@ -1,4 +1,10 @@
+# Punktdateien und Konfigurationsdateien nie ausliefern
+<FilesMatch "^(\.|.*\.env|composer\.(json|lock)|.*\.(md|sql|sh|bak))$">
+    Require all denied
+</FilesMatch>
+
 Options -MultiViews -Indexes
+DirectoryIndex index.php
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
