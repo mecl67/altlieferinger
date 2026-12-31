@@ -1,0 +1,1 @@
+<div class="wrap narrow section"><h1><?= e($title) ?></h1><p><?= e($text) ?></p><p><a href="/">Zur Startseite</a></p></div>
