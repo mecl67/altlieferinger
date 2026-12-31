@@ -32,9 +32,16 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          SSH=(ssh -i "$HOME/.ssh/id" -p "$PORT" -o BatchMode=yes -o IdentitiesOnly=yes)
-          RSYNC_SSH="ssh -i $HOME/.ssh/id -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes"
+          cat > ~/.ssh/config <<EOF
+          Host deploy
+            HostName ${TARGET#*@}
+            User ${TARGET%%@*}
+            Port $PORT
+            IdentityFile ~/.ssh/id
+            IdentitiesOnly yes
+            BatchMode yes
+          EOF
+          chmod 600 ~/.ssh/config
           RELEASE="$ROOT/releases/$(date +%Y%m%d%H%M%S)"
-          "${SSH[@]}" "$TARGET" "mkdir -p '$RELEASE'"
-          rsync -az -e "$RSYNC_SSH" --exclude '.env' --exclude 'storage/' --exclude 'tests/' --exclude 'bootstrap/cache/*.php' backend frontend "$TARGET:$RELEASE/"
-          "${SSH[@]}" "$TARGET" "bash -s -- '$ROOT' '$RELEASE' '$PHP'" < deploy/activate.sh
+          rsync -az -e ssh --exclude '.env' --exclude 'storage/' --exclude 'tests/' --exclude 'bootstrap/cache/*.php' backend frontend "deploy:$RELEASE/"
+          ssh deploy "bash -s -- '$ROOT' '$RELEASE' '$PHP'" < deploy/activate.sh
