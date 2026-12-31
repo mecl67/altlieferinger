@@ -1,0 +1,39 @@
+name: Deployment
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: production
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "intl, gd, pdo_mysql, exif, zip", coverage: none }
+      - name: Bauen
+        run: |
+          test -f backend/composer.lock || { echo "backend/composer.lock fehlt, bitte einchecken"; exit 1; }
+          composer install --working-dir=backend --no-dev --no-interaction --prefer-dist
+      - name: Uebertragen
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          PORT: ${{ secrets.SSH_PORT || '22' }}
+          ROOT: ${{ secrets.DEPLOY_PATH }}
+          PHP: ${{ vars.PHP_BIN || 'php' }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH="ssh -i $HOME/.ssh/id -p $PORT"
+          RELEASE="$ROOT/releases/$(date +%Y%m%d%H%M%S)"
+          $SSH "$TARGET" "mkdir -p '$RELEASE'"
+          rsync -az -e "$SSH" --exclude '.env' --exclude 'storage/' --exclude 'tests/' --exclude 'bootstrap/cache/*.php' backend frontend "$TARGET:$RELEASE/"
+          $SSH "$TARGET" "bash -s -- '$ROOT' '$RELEASE' '$PHP'" < deploy/activate.sh
