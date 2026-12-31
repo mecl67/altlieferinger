@@ -1,0 +1,13 @@
+.env
+/images/*
+!/images/.gitkeep
+/backend/vendor/
+/backend/public/css/filament/
+/backend/public/js/filament/
+/backend/public/fonts/filament/
+/backend/.phpunit.result.cache
+/frontend/public/images
+/frontend/public/pdfs
+.DS_Store
+.idea/
+.vscode/
