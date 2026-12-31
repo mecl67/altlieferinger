@@ -39,7 +39,7 @@ class ImportTest extends TestCase
         $africa = Article::where('legacy_id', 22)->firstOrFail();
         $day = Article::where('legacy_id', 47)->firstOrFail();
 
-        // MySQL vergibt nach einem Tabellen-Reset fortlaufend weiter, deshalb nicht auf 1000 pochen.
+        // MySQL vergibt die IDs fortlaufend; nach einem Tabellen-Reset kann der Startwert hoeher liegen.
         $this->assertGreaterThanOrEqual(1000, $africa->id);
         $this->assertSame($africa->id + 1, $day->id);
 
