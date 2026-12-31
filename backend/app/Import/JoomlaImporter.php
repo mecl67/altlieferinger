@@ -62,11 +62,6 @@ class JoomlaImporter
         } catch (\Throwable $e) {
             DB::rollBack();
             throw $e;
-        } finally {
-            // Ein Rollback gibt verbrauchte IDs nicht frei; MySQL hebt den Wert selbst auf max(id)+1 an.
-            if (DB::getDriverName() === 'mysql' && DB::transactionLevel() === 0) {
-                DB::statement('ALTER TABLE articles AUTO_INCREMENT = '.(int) config('cms.article_id_start'));
-            }
         }
 
         return $this->report;
@@ -80,13 +75,10 @@ class JoomlaImporter
         $article = Article::with('category')->where('legacy_id', $record['legacyId'])->first();
 
         if (! $article) {
+            // Die ID vergibt MySQL selbst (ab 1000, siehe Migration), damit sie lueckenlos fortlaufen.
             $article = new Article(['legacy_id' => $record['legacyId'], 'title' => $record['title'], 'slug' => $slug]);
             $article->category()->associate($category);
             $article->body_format = 'html';
-            $start = (int) config('cms.article_id_start');
-            if ((int) Article::max('id') < $start) {
-                $article->id = $start;
-            }
             $article->save();
             $this->report->count('Artikel neu');
         }
