@@ -1,0 +1,11 @@
+Options -MultiViews -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+
+# Im Bilderordner wird nie PHP ausgefuehrt.
+RewriteRule ^images/.*\.(php\d?|phtml|phar)$ - [F,NC,L]
+RewriteRule ^images/ - [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
