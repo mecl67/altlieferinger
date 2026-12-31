@@ -42,6 +42,7 @@ jobs:
             BatchMode yes
           EOF
           chmod 600 ~/.ssh/config
+          ssh deploy "mkdir -p '$ROOT/releases'"
           RELEASE="$ROOT/releases/$(date +%Y%m%d%H%M%S)"
           rsync -az -e ssh --exclude '.env' --exclude 'storage/' --exclude 'tests/' --exclude 'bootstrap/cache/*.php' backend frontend "deploy:$RELEASE/"
           ssh deploy "bash -s -- '$ROOT' '$RELEASE' '$PHP'" < deploy/activate.sh
