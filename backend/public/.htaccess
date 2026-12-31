@@ -1,9 +1,9 @@
-# Punktdateien und Konfigurationsdateien nie ausliefern
-<FilesMatch "^(\.|.*\.env|composer\.(json|lock)|.*\.(md|sql|sh|bak))$">
+# easyname erlaubt nur bestimmte Direktiven: kein Options, kein FilesMatch/Require.
+# Gehoert nicht in public/, alles darueber ist ohnehin nicht erreichbar.
+<FilesMatch "\.(env|md|sql|sh|bak)$">
     Require all denied
 </FilesMatch>
 
-Options -MultiViews -Indexes
 DirectoryIndex index.php
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-d
