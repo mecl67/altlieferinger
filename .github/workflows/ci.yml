@@ -1,0 +1,55 @@
+name: CI
+on:
+  push: { branches: [main, develop] }
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: altlieferinger_test }
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_KEY: base64:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: altlieferinger_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      LOG_CHANNEL: stderr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "intl, gd, pdo_mysql, exif, zip", coverage: none }
+      - name: Syntax pruefen
+        run: |
+          find backend frontend -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          node --check frontend/public/assets/site.js
+      - name: Abhaengigkeiten
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Tests
+        working-directory: backend
+        run: php artisan test
+      - name: Website mit Testdaten aufrufen
+        run: |
+          cd backend
+          php artisan migrate:fresh --seed --force
+          php artisan joomla:import --source=tests/Fixtures/export.json
+          php artisan serve --port=8000 > /tmp/api.log 2>&1 &
+          cd ..
+          API_URL=http://127.0.0.1:8000/api/v1 php -S 127.0.0.1:8080 frontend/public/index.php > /tmp/web.log 2>&1 &
+          sleep 4
+          for path in / /news /termine /galerien /news/altlieferingertag-2005-1001 /sitemap.xml; do
+            code=$(curl -s -o /tmp/out.html -w '%{http_code}' "http://127.0.0.1:8080$path"); echo "$code $path"
+            if [ "$code" != 200 ] || grep -qE 'Warning:|Fatal error:|Deprecated:' /tmp/out.html; then cat /tmp/out.html /tmp/web.log /tmp/api.log; exit 1; fi
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/47-altlieferingertag-2005); echo "$code alte URL"; test "$code" = 301
