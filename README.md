@@ -9,9 +9,30 @@ Neue Website mit Headless CMS für die Altlieferinger. Ersetzt die Joomla-3.10-W
 | `docs/` | [Architektur](docs/architektur.md), [Migration](docs/migration.md), [GitHub](docs/github.md) |
 | `images/` | Lokale Kopie des Bilderordners, wird nicht eingecheckt |
 
+## Wo liegen die Konfigurationsdateien
+
+Die `.env` gehört **nicht** in den Webspace. Sie liegt in einem Ordner außerhalb beider Dokumentenwurzeln:
+
+```text
+/srv/altlieferinger/
+  shared/
+    backend.env          ← hier, nicht in backend/
+    frontend.env         ← hier, nicht in frontend/
+    images/              bisheriger Joomla-Ordner images/
+    storage/             Logs, Cache, Sitzungen
+  releases/20260101.../  fertige Programme (nur public/ ist öffentlich)
+  current -> releases/...
+```
+
+Webserver zeigen ausschließlich auf `<DEPLOY_PATH>/current/backend/public` und `<DEPLOY_PATH>/current/frontend/public`. Alles andere (`app/`, `config/`, `vendor/`, `storage/`, die `.env`) liegt darüber und ist von außen nicht erreichbar.
+
+Schutzregeln in den `.htaccess`-Dateien unter `public/` sperren zusätzlich Dateien, die mit einem Punkt beginnen, und alles mit den Endungen `.env`, `.md`, `.sql`, `.sh`, `.bak`, `composer.json` und `composer.lock`. Zusätzlich im Webserver eine Grundregel setzen: Dateien mit `.env`-Endung oder Punkt-Präfix werden abgelehnt.
+
+Kurz: `.env.example` liegt im Repository und ist öffentlich, die echte `.env` liegt auf dem Server außerhalb des Webroots und wird nie eingecheckt.
+
 ## Lokal starten
 
-Voraussetzung: Docker mit Compose.
+Voraussetzung: Docker mit Compose. Die Kopiervorgänge legen die `.env` für die Entwicklung an; sie bleibt im `.gitignore`.
 
 ```bash
 cp .env.example .env
