@@ -27,7 +27,7 @@ jobs:
           TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
           PORT: ${{ secrets.SSH_PORT || '22' }}
           ROOT: ${{ secrets.DEPLOY_PATH }}
-          PHP: ${{ vars.PHP_BIN || 'php' }}
+          PHP: ${{ vars.PHP_BIN || 'php8.4' }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
@@ -42,7 +42,10 @@ jobs:
             BatchMode yes
           EOF
           chmod 600 ~/.ssh/config
+          # Der Server hat php (7.1) und php8.4; auf den absoluten Pfad aufloesen, damit ssh auch ohne Login-Shell ihn findet.
+          REMOTE_PHP=$(ssh deploy "command -v '$PHP'")
+          ssh deploy "'$REMOTE_PHP' -r 'echo PHP_MAJOR_VERSION.\".\".PHP_MINOR_VERSION;'" | grep -qx 8.4 || { echo "Auf dem Server ist '$REMOTE_PHP' nicht PHP 8.4"; ssh deploy "'$REMOTE_PHP' -v" || true; exit 1; }
           ssh deploy "mkdir -p '$ROOT/releases'"
           RELEASE="$ROOT/releases/$(date +%Y%m%d%H%M%S)"
           rsync -az -e ssh --exclude '.env' --exclude 'storage/' --exclude 'tests/' --exclude 'bootstrap/cache/*.php' backend frontend "deploy:$RELEASE/"
-          ssh deploy "bash -s -- '$ROOT' '$RELEASE' '$PHP'" < deploy/activate.sh
+          ssh deploy "bash -s -- '$ROOT' '$RELEASE' '$REMOTE_PHP'" < deploy/activate.sh
