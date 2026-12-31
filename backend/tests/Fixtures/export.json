@@ -1,0 +1,19 @@
+[
+  {
+    "legacyId": 22, "title": "Ein Jahr in Afrika", "slug": "ein-jahr-in-afrika", "status": "published", "language": "*",
+    "dates": {"created": "2018-02-01 10:00:00", "publishUp": "2018-02-01 10:00:00", "modified": "2018-02-02 10:00:00"},
+    "author": {"legacyUserId": 673, "displayName": "Test Autor", "username": "test", "email": "geheim@example.org"},
+    "category": {"legacyId": 9, "title": "Texte", "slug": "texte", "path": "archiv/texte"},
+    "introHtml": "<p class=\"Stil8\">Einleitung</p>", "bodyHtml": "<p>Text</p>",
+    "imagesMeta": {"image_intro": "", "image_fulltext": ""}, "seo": {"metaDescription": "", "metaKeywords": ""}
+  },
+  {
+    "legacyId": 47, "title": "Altlieferingertag 2005", "slug": "altlieferingertag-2005", "status": "published", "language": "*",
+    "dates": {"created": "2005-06-01 10:00:00", "publishUp": "2005-06-01 10:00:00", "modified": "2018-05-23 10:00:00"},
+    "author": {"legacyUserId": 673, "displayName": "Test Autor", "username": "test", "email": "geheim@example.org"},
+    "category": {"legacyId": 8, "title": "News", "slug": "news", "path": "news"},
+    "introHtml": "<p>Intro <a href=\"index.php?option=com_content&amp;view=article&amp;id=22&amp;catid=9\">Afrika</a></p>",
+    "bodyHtml": "<p><a href=\"images/a.pdf\">PDF</a></p>\r\n<p class=\"Stil8\">{gallery}Tage/2005,sort=1{/gallery}</p>",
+    "imagesMeta": {"image_intro": "images/Tage/2005/b2.jpg", "image_fulltext": ""}, "seo": {"metaDescription": "", "metaKeywords": ""}
+  }
+]
