@@ -38,9 +38,12 @@ class ImportTest extends TestCase
         $this->import();
         $africa = Article::where('legacy_id', 22)->firstOrFail();
         $day = Article::where('legacy_id', 47)->firstOrFail();
-        $this->assertSame(1000, $africa->id);
-        $this->assertSame(1001, $day->id);
-        $this->assertStringContainsString('href="/archiv/texte/ein-jahr-in-afrika-1000"', $day->intro_html);
+
+        // MySQL vergibt die IDs fortlaufend; nach einem Tabellen-Reset kann der Startwert hoeher liegen.
+        $this->assertGreaterThanOrEqual(1000, $africa->id);
+        $this->assertSame($africa->id + 1, $day->id);
+
+        $this->assertStringContainsString('href="/archiv/texte/ein-jahr-in-afrika-'.$africa->id.'"', $day->intro_html);
         $this->assertStringContainsString('href="images/a.pdf"', $day->body_html);
 
         $gallery = Gallery::with('images')->firstOrFail();
@@ -51,25 +54,31 @@ class ImportTest extends TestCase
     public function test_old_urls_redirect_to_canonical_url(): void
     {
         $this->import();
-        $url = '/news/altlieferingertag-2005-1001';
-        foreach (['47-altlieferingertag-2005', 'news/47-altlieferingertag-2005', '47-anderer-titel', 'falsch/altlieferingertag-2005-1001'] as $path) {
+        $day = Article::where('legacy_id', 47)->firstOrFail();
+        $url = '/news/altlieferingertag-2005-'.$day->id;
+
+        foreach (['47-altlieferingertag-2005', 'news/47-altlieferingertag-2005', '47-anderer-titel', 'falsch/altlieferingertag-2005-'.$day->id] as $path) {
             $this->getJson('/api/v1/resolve?path='.$path)->assertOk()->assertExactJson(['type' => 'redirect', 'to' => $url]);
         }
         $this->getJson('/api/v1/resolve?legacyId=47')->assertJsonPath('to', $url);
         $this->getJson('/api/v1/resolve?path='.ltrim($url, '/'))->assertJsonPath('type', 'article');
         $this->getJson('/api/v1/resolve?path=gibt-es-nicht')->assertNotFound();
-        $this->getJson('/api/v1/articles/1001')->assertOk()->assertDontSee('geheim@example.org');
+        $this->getJson('/api/v1/articles/'.$day->id)->assertOk()->assertDontSee('geheim@example.org');
     }
 
     public function test_second_import_keeps_cms_changes(): void
     {
         $this->import();
-        Article::findOrFail(1000)->update(['title' => 'Im CMS bearbeitet']);
+        $africa = Article::where('legacy_id', 22)->firstOrFail();
+        $africa->update(['title' => 'Im CMS bearbeitet']);
+
         $this->import();
         $this->assertSame(2, Article::count());
-        $this->assertSame('Im CMS bearbeitet', Article::findOrFail(1000)->title);
+        $this->assertSame('Im CMS bearbeitet', $africa->fresh()->title);
+
         $this->import(['--force' => true]);
-        $this->assertSame('Ein Jahr in Afrika', Article::findOrFail(1000)->title);
+        $this->assertSame('Ein Jahr in Afrika', $africa->fresh()->title);
+        $this->assertSame($africa->id, Article::where('legacy_id', 22)->value('id'));
     }
 
     public function test_events_are_split_into_upcoming_and_past(): void
